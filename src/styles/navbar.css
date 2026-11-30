@@ -124,6 +124,15 @@
   display: none;
 }
 
+.navbar-theme-toggle {
+  width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--cream);
+}
+
 @media (max-width: 900px) {
   .nav-links {
     position: absolute;

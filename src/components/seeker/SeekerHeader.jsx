@@ -16,6 +16,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { auth } from '../../firebase/firebase';
 import { logoutUser } from '../../services/authService';
 import { getUserProfile } from '../../services/userService';
+import ThemeToggle from '../common/ThemeToggle';
+import { useTheme } from '../../theme/ThemeContext';
 
 const currentDate = new Intl.DateTimeFormat('en', {
   weekday: 'long',
@@ -39,14 +41,7 @@ function SeekerHeader({ onMenuClick }) {
 
   const [profileOpen, setProfileOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [theme, setTheme] = useState(() =>
-    window.localStorage.getItem('capacityswap-theme') || 'light'
-  );
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    window.localStorage.setItem('capacityswap-theme', theme);
-  }, [theme]);
+  const { theme, toggleTheme } = useTheme();
 
   const [userProfile, setUserProfile] = useState({
     fullName: '',
@@ -174,7 +169,7 @@ function SeekerHeader({ onMenuClick }) {
               <p>Choose the appearance used across your workspace.</p>
               <button
                 type="button"
-                onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
+                onClick={toggleTheme}
               >
                 {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
                 {theme === 'dark' ? 'Use light mode' : 'Use dark mode'}
@@ -183,15 +178,7 @@ function SeekerHeader({ onMenuClick }) {
           )}
         </div>
 
-        <button
-          type="button"
-          className="icon-button theme-toggle-button"
-          onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
-          aria-label={theme === 'dark' ? 'Use light mode' : 'Use dark mode'}
-          title={theme === 'dark' ? 'Use light mode' : 'Use dark mode'}
-        >
-          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
+        <ThemeToggle className="icon-button theme-toggle-button" />
 
         {/* Firebase user profile */}
         <div className="popover-anchor">

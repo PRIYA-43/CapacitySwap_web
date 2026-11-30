@@ -3,12 +3,11 @@ import { Outlet } from 'react-router-dom';
 import AdminHeader from '../components/admin/AdminHeader';
 import AdminSidebar from '../components/admin/AdminSidebar';
 import { EMPTY_ADMIN_DATA, subscribeToAdminData } from '../services/adminService';
+import { useTheme } from '../theme/ThemeContext';
 
 function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [theme, setTheme] = useState(() =>
-    window.localStorage.getItem('capacityswap-admin-theme') || 'light'
-  );
+  const { theme } = useTheme();
   const [data, setData] = useState(EMPTY_ADMIN_DATA);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -41,12 +40,6 @@ function AdminLayout() {
       <div className="provider-main">
         <AdminHeader
           onMenuClick={() => setSidebarOpen(true)}
-          theme={theme}
-          onThemeChange={() => {
-            const nextTheme = theme === 'dark' ? 'light' : 'dark';
-            window.localStorage.setItem('capacityswap-admin-theme', nextTheme);
-            setTheme(nextTheme);
-          }}
         />
         <main className="provider-content admin-content">
           <Outlet context={{ data, loading, error }} />

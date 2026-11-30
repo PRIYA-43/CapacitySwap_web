@@ -6,14 +6,14 @@ function SeekerBenefits() {
   return (
     <section className="section">
       <div className="container seeker-layout">
-        <div className="seeker-visual">
+        <div className="seeker-visual" data-reveal="left">
           <img
             src="https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=1200&q=85"
             alt="Precision CNC machining equipment in a modern manufacturing facility"
           />
         </div>
 
-        <div className="seeker-copy">
+        <div className="seeker-copy" data-reveal="right">
           <span className="kicker">For seekers</span>
           <h2>Find the Manufacturing Capacity You Need</h2>
           <p>

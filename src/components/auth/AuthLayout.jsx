@@ -1,10 +1,12 @@
 import { ArrowLeft, Gauge, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BrandMark } from '../common/Brand';
+import ThemeToggle from '../common/ThemeToggle';
 
 function AuthLayout({ children, imageAlt = 'Precision manufacturing equipment in a modern factory' }) {
   return (
     <main className="auth-page">
+      <ThemeToggle className="auth-theme-toggle" />
       <section className="auth-story">
         <Link to="/" className="auth-back"><ArrowLeft size={16} /> Back to home</Link>
         <div className="auth-story-content">

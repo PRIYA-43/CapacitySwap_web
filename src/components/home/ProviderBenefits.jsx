@@ -6,7 +6,7 @@ function ProviderBenefits() {
   return (
     <section className="section">
       <div className="container provider-layout">
-        <div className="provider-copy">
+        <div className="provider-copy" data-reveal="left">
           <span className="kicker">For providers</span>
           <h2>Turn Idle Machine Hours Into Opportunities</h2>
           <p>
@@ -28,7 +28,7 @@ function ProviderBenefits() {
           </Link>
         </div>
 
-        <div className="provider-visual">
+        <div className="provider-visual" data-reveal="right">
           <img
             src="https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?auto=format&fit=crop&w=1200&q=80"
             alt="Precision engineering and production equipment in a manufacturing facility"

@@ -5,7 +5,7 @@ function CTASection() {
   return (
     <section className="section">
       <div className="container">
-        <div className="cta-box">
+        <div className="cta-box" data-reveal="scale">
           <h2>Your Next Manufacturing Opportunity Starts Here.</h2>
           <p>
             Whether you have available machine capacity or need production resources, CapacitySwap

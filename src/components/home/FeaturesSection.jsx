@@ -23,12 +23,12 @@ function FeaturesSection() {
   return (
     <section className="section" id="features">
       <div className="container">
-        <div className="section-header">
+        <div className="section-header" data-reveal="fade">
           <span className="kicker">Platform features</span>
           <h2>Everything You Need to Connect Manufacturing Businesses</h2>
         </div>
 
-        <div className="features-grid">
+        <div className="features-grid" data-reveal="stagger">
           {features.map(({ icon: Icon, title, text }) => (
             <article key={title} className="feature-card site-card">
               <div className="icon-wrap">

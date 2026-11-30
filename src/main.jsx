@@ -6,12 +6,15 @@ import './styles/auth.css';
 import './styles/provider.css';
 import './styles/seeker.css';
 import './styles/admin.css';
+import { ThemeProvider } from './theme/ThemeContext';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <ThemeProvider>
+        <App />
+      </ThemeProvider>
     </BrowserRouter>
   </StrictMode>,
 );

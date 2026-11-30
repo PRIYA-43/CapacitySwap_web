@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ChevronDown, LogOut, Menu, Moon, Search, ShieldCheck, Sun } from 'lucide-react';
+import { ChevronDown, LogOut, Menu, Search, ShieldCheck } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { auth } from '../../firebase/firebase';
 import { logoutUser } from '../../services/authService';
+import ThemeToggle from '../common/ThemeToggle';
 
 const currentDate = new Intl.DateTimeFormat('en', {
   weekday: 'long',
@@ -11,7 +12,7 @@ const currentDate = new Intl.DateTimeFormat('en', {
   year: 'numeric',
 }).format(new Date());
 
-function AdminHeader({ onMenuClick, theme, onThemeChange }) {
+function AdminHeader({ onMenuClick }) {
   const [query, setQuery] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
   const navigate = useNavigate();
@@ -41,15 +42,7 @@ function AdminHeader({ onMenuClick, theme, onThemeChange }) {
       </form>
       <span className="provider-date admin-date">{currentDate}</span>
       <div className="provider-top-actions">
-        <button
-          type="button"
-          className="icon-button admin-theme-toggle"
-          onClick={onThemeChange}
-          aria-label={theme === 'dark' ? 'Use light mode' : 'Use dark mode'}
-          title={theme === 'dark' ? 'Use light mode' : 'Use dark mode'}
-        >
-          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
+        <ThemeToggle className="icon-button admin-theme-toggle" />
         <div className="popover-anchor">
           <button type="button" className="profile-trigger" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen}>
             <span className="profile-avatar admin-avatar"><ShieldCheck size={17} /></span>

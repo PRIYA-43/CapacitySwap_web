@@ -2594,3 +2594,49 @@
   font-size: 1.05rem;
   overflow-wrap: anywhere;
 }
+
+.provider-app .provider-content,
+.provider-app .provider-panel,
+.provider-app .metric-card,
+.provider-app .machine-card,
+.provider-app .booking-card,
+.provider-app .data-table,
+.provider-app .admin-panel,
+.provider-app .admin-stat-card,
+.provider-app .admin-chart-card {
+  animation: workspace-content-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.provider-app .metric-card,
+.provider-app .admin-stat-card {
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.provider-app .metric-card:hover,
+.provider-app .machine-card:hover,
+.provider-app .booking-card:hover,
+.provider-app .admin-stat-card:hover,
+.provider-app .admin-panel:hover,
+.provider-app .admin-chart-card:hover {
+  transform: translateY(-4px);
+}
+
+.provider-app .provider-nav-link,
+.provider-app .theme-toggle,
+.provider-app .icon-button,
+.provider-app .btn,
+.provider-app .provider-table tbody tr {
+  transition: transform 180ms ease, background-color 180ms ease,
+    border-color 180ms ease, box-shadow 180ms ease, color 180ms ease;
+}
+
+.provider-app .btn:active,
+.provider-app .theme-toggle:active,
+.provider-app .icon-button:active {
+  transform: translateY(0) scale(0.97);
+}
+
+@keyframes workspace-content-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}

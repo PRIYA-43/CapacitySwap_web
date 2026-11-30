@@ -1,4 +1,3 @@
-
 import { auth, db } from "../firebase/firebase";
 
 import {
@@ -109,7 +108,8 @@ export async function submitReport(reportData) {
 
     rfqId: reportData.rfqId || null,
 
-    status: "Pending",
+    // UPDATED: lowercase pending to match Firestore rules
+    status: "pending",
 
     adminNotes: "",
 
@@ -300,7 +300,6 @@ export async function updateReportStatus(
       createdAt: serverTimestamp(),
     };
 
-    // IMPORTANT:
     // addDoc generates a NEW notification document ID.
     // This avoids attempting to update an existing notification
     // when the same report status is saved more than once.

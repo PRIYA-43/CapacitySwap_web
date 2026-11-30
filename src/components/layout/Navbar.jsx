@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import Brand from '../common/Brand';
+import ThemeToggle from '../common/ThemeToggle';
 import '../../styles/navbar.css';
 
 const navItems = [
@@ -13,13 +14,29 @@ const navItems = [
 
 function Navbar() {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const updateScrollState = () => {
+      setScrolled(window.scrollY > 12);
+    };
+
+    updateScrollState();
+    window.addEventListener('scroll', updateScrollState, { passive: true });
+
+    return () => window.removeEventListener('scroll', updateScrollState);
+  }, []);
 
   return (
-    <header className="topbar">
+    <header className={`topbar ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="container topbar-inner">
         <Brand />
 
-        <nav className={`nav-links ${open ? 'open' : ''}`} aria-label="Main navigation">
+        <nav
+          id="primary-navigation"
+          className={`nav-links ${open ? 'open' : ''}`}
+          aria-label="Main navigation"
+        >
           {navItems.map((item) => (
             <a key={item.label} href={item.href} onClick={() => setOpen(false)}>
               {item.label}
@@ -37,6 +54,7 @@ function Navbar() {
         </nav>
 
         <div className="nav-actions">
+          <ThemeToggle className="navbar-theme-toggle" />
           <Link to="/login" className="nav-link-btn">
             Login
           </Link>
@@ -50,6 +68,8 @@ function Navbar() {
             className="menu-toggle"
             type="button"
             aria-label="Toggle navigation menu"
+            aria-expanded={open}
+            aria-controls="primary-navigation"
             onClick={() => setOpen((prev) => !prev)}
           >
             {open ? <X size={18} /> : <Menu size={18} />}

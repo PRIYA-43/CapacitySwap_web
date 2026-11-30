@@ -7,10 +7,23 @@
     <meta name="theme-color" content="#502D55" />
     <title>CapacitySwap | Manufacturing Capacity Network</title>
     <script>
+      const pathname = window.location.pathname;
+      const scope = {
+        '/': 'home',
+        '/login': 'login',
+        '/register': 'register',
+      }[pathname] || 'app';
+      const defaultTheme = scope === 'home' ? 'dark' : 'light';
       try {
+        const themeKey = scope === 'app'
+          ? 'capacityswap-theme'
+          : `capacityswap-theme-${scope}`;
+        const savedTheme = localStorage.getItem(themeKey);
         document.documentElement.dataset.theme =
-          localStorage.getItem('capacityswap-theme') || 'light';
-      } catch (_) {}
+          savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : defaultTheme;
+      } catch {
+        document.documentElement.dataset.theme = defaultTheme;
+      }
     </script>
   </head>
   <body>

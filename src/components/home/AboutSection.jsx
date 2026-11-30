@@ -5,7 +5,7 @@ function AboutSection() {
   return (
     <section className="section" id="about">
       <div className="container about-grid">
-        <div className="about-copy">
+        <div className="about-copy" data-reveal="left">
           <span className="kicker">About CapacitySwap</span>
           <h2>Making Manufacturing Capacity More Accessible</h2>
           <p>
@@ -30,7 +30,7 @@ function AboutSection() {
           </ul>
         </div>
 
-        <div className="about-visual">
+        <div className="about-visual" data-reveal="right">
           <img
             src="https://images.unsplash.com/photo-1517048676732-d65bc937f952?auto=format&fit=crop&w=1100&q=80"
             alt="Industrial manufacturing facility and precision machining equipment"

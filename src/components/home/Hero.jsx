@@ -1,6 +1,8 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import '../../styles/hero.css';
+
+const headline = 'Unlock Manufacturing Potential. Share Capacity. Grow Together.';
 
 function Hero() {
   return (
@@ -8,7 +10,13 @@ function Hero() {
       <div className="container hero">
         <div className="hero-copy">
           <span className="kicker section-kicker">Manufacturing capacity network</span>
-          <h1>Unlock Manufacturing Potential. Share Capacity. Grow Together.</h1>
+          <h1 aria-label={headline}>
+            {headline.split(' ').map((word, index) => (
+              <span className="hero-word" key={`${word}-${index}`} aria-hidden="true">
+                {word}
+              </span>
+            ))}
+          </h1>
           <p>
             Connect with manufacturing companies, discover unused machine capacity, and turn idle
             production hours into business opportunities with CapacitySwap.
@@ -30,9 +38,12 @@ function Hero() {
               alt="High-precision CNC machinery in a modern factory"
             />
           </div>
-
         </div>
       </div>
+      <a className="hero-scroll-cue" href="#about">
+        <span>Scroll to explore</span>
+        <ArrowDown size={15} aria-hidden="true" />
+      </a>
     </section>
   );
 }

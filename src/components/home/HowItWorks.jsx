@@ -28,12 +28,12 @@ function HowItWorks() {
   return (
     <section className="section" id="how-it-works">
       <div className="container">
-        <div className="section-header">
+        <div className="section-header" data-reveal="fade">
           <span className="kicker">How it works</span>
           <h2>How CapacitySwap Works</h2>
         </div>
 
-        <div className="steps-grid">
+        <div className="steps-grid" data-reveal="stagger">
           {steps.map(({ icon: Icon, title, text }, index) => (
             <article key={title} className="step-card site-card">
               <div className="step-count">{String(index + 1).padStart(2, '0')}</div>

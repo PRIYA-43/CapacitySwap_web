@@ -23,12 +23,12 @@ function TrustSection() {
   return (
     <section className="section">
       <div className="container">
-        <div className="section-header">
+        <div className="section-header" data-reveal="fade">
           <span className="kicker">Why CapacitySwap</span>
           <h2>Make Every Machine Count</h2>
         </div>
 
-        <div className="value-grid">
+        <div className="value-grid" data-reveal="stagger">
           {trustCards.map(({ icon: Icon, title, text }) => (
             <article key={title} className="value-card site-card">
               <div className="icon-wrap">
