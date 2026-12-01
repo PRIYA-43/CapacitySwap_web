@@ -35,6 +35,7 @@ import ProviderBookings from './pages/provider/ProviderBookings';
 import ProviderJobTracking from './pages/provider/ProviderJobTracking';
 import ProviderNotifications from './pages/provider/ProviderNotifications';
 import ProviderRecentActivity from './pages/provider/ProviderRecentActivity';
+import AIChatbot from './components/common/AIChatbot';
 
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const UserManagement = lazy(() => import('./pages/admin/UserManagement'));
@@ -64,6 +65,7 @@ function AdminPage({ children }) {
 
 function App() {
   return (
+    <>
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
@@ -142,6 +144,8 @@ function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    <AIChatbot />
+    </>
   );
 }
 
