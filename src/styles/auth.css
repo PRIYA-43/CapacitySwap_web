@@ -426,6 +426,27 @@
   flex: 0 0 20px;
 }
 
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  color: #625a6c;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #d3ccd8;
+}
+
 .auth-legal-note {
   margin-top: -9px;
   text-align: center;
@@ -607,6 +628,15 @@
   border-color: #4b5b70;
   background: #273449;
   color: #f9fafb;
+}
+
+:root[data-theme='dark'] .auth-divider {
+  color: #cbd5e1;
+}
+
+:root[data-theme='dark'] .auth-divider::before,
+:root[data-theme='dark'] .auth-divider::after {
+  background: #475569;
 }
 
 @keyframes auth-content-in {
