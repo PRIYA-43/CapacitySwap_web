@@ -76,6 +76,7 @@ export const getUserProfile = async (uid) => {
     ...userData,
     companyName: companyData.companyName,
     companyAddress: companyData.address,
-    businessType: companyData.businessType
+    businessType: companyData.businessType,
+    phone: companyData.phone || userData.phone || ''
   };
 };

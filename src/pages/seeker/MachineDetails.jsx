@@ -10,17 +10,20 @@ import {
   UserRound,
   Wrench,
 } from 'lucide-react';
-import { Link, useOutletContext, useParams } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 
 import {
   isMachineAvailable,
   subscribeToMachine,
 } from '../../services/machineService';
 import MachineReviewsPanel from '../../components/machineReviews/MachineReviewsPanel';
+import { auth } from '../../firebase/firebase';
+import { getOrCreateConversation } from '../../services/conversationService';
 
 
 function MachineDetails() {
   const { machineId } = useParams();
+  const navigate = useNavigate();
   const { profile } = useOutletContext();
 
   const [machine, setMachine] = useState(null);
@@ -28,6 +31,21 @@ function MachineDetails() {
   const [error, setError] = useState('');
 
   const [activeImage, setActiveImage] = useState(0);
+  const [contacting, setContacting] = useState(false);
+  const [contactError, setContactError] = useState('');
+  const handleContactProvider = async () => {
+    if (!auth.currentUser || contacting) return;
+    try {
+      setContacting(true);
+      setContactError('');
+      const conversation = await getOrCreateConversation(machine);
+      navigate(`/seeker/messages/${conversation.id}`);
+    } catch (error) {
+      setContactError(error.message || 'Unable to start the conversation.');
+    } finally {
+      setContacting(false);
+    }
+  };
 
   // Load actual machine details from Firestore.
   useEffect(() => {
@@ -295,7 +313,26 @@ function MachineDetails() {
               <Building2 size={15} />
               {machine.providerCompanyName || 'Provider company unavailable'}
             </span>
+              <span>
+                <UserRound size={15} />
+                Provider contact: Available in Messages
+              </span>
           </div>
+
+          {contactError && (
+              <p className="field-error" role="alert">{contactError}</p>
+          )}
+
+          {machine.ownerUid !== auth.currentUser?.uid && (
+              <button
+                type="button"
+                className="btn btn-secondary seeker-full-button"
+                onClick={handleContactProvider}
+                disabled={contacting || !machineAvailable}
+              >
+                {contacting ? 'Opening conversation...' : 'Contact Provider'}
+              </button>
+          )}
 
           {!machineAvailable && (
             <p className="field-error" role="status">

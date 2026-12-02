@@ -6,6 +6,7 @@ import {
   Activity,
   Bell,
   BriefcaseBusiness,
+  MessageCircle,
   Building2,
   ChevronDown,
   CircleHelp,
@@ -84,6 +85,12 @@ const navigation = [
     label: 'Recent Activity',
     to: '/provider/recent-activity',
     icon: Activity,
+    end: true,
+  },
+  {
+    label: 'Messages',
+    to: '/provider/messages',
+    icon: MessageCircle,
     end: true,
   },
   {

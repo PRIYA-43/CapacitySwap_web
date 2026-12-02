@@ -115,6 +115,10 @@ export async function createRFQ(rfqData) {
   if (!seekerProfile.companyId || !seekerProfile.companyName) {
     throw new Error('Complete your company profile before submitting an RFQ.');
   }
+  const normalizedContactNumber = String(rfqData.contactNumber || seekerProfile.phone || '').replace(/[()\s.-]/g, '');
+  if (!/^(?:\+91)?[6-9]\d{9}$/.test(normalizedContactNumber)) {
+    throw new Error('Enter a valid Indian mobile number.');
+  }
   if (!machine.companyId || !machine.providerName || !machine.providerCompanyName) {
     throw new Error(
       'This machine listing is missing provider details. Ask its owner to edit the listing before submitting an RFQ.'
@@ -168,6 +172,8 @@ export async function createRFQ(rfqData) {
     description: String(
       rfqData.jobDescription || ''
     ).trim(),
+    contactNumber: String(rfqData.contactNumber || seekerProfile.phone || '').trim(),
+
 
     // Seeker information.
     seekerUid: seeker.uid,

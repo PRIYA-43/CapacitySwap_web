@@ -9,6 +9,7 @@ import {
   CalendarDays,
   CircleHelp,
   ClipboardList,
+  MessageCircle,
   FileWarning,
   LayoutDashboard,
   LogOut,
@@ -28,6 +29,7 @@ const navigation = [
   { label: 'My Bookings', to: '/seeker/bookings', icon: CalendarDays, end: true },
   { label: 'Active Jobs', to: '/seeker/jobs', icon: Activity, end: true },
   { label: 'Notifications', to: '/seeker/notifications', icon: Bell, end: true },
+  { label: 'Messages', to: '/seeker/messages', icon: MessageCircle, end: true },
   { label: 'Reports & Complaints', to: '/seeker/reports', icon: FileWarning, end: true },
   { label: 'Company Profile', to: '/seeker/profile', icon: Building2, end: true },
 ];
