@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Send } from 'lucide-react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { isMachineAvailable, subscribeToMarketplaceMachines } from '../../services/machineService';
 import { createRFQ } from '../../services/rfqService';
 import { auth } from '../../firebase/firebase';
@@ -15,6 +15,7 @@ const blankForm = {
   manufacturingLocation: '',
   requiredCompletionDate: '',
   budget: '',
+  contactNumber: '',
 };
 
 function localDateString(date = new Date()) {
@@ -27,6 +28,7 @@ function localDateString(date = new Date()) {
 const minimumCompletionDate = localDateString();
 
 function CreateRFQ() {
+  const { profile } = useOutletContext();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const initialMachineId = params.get('machineId') || '';
@@ -37,6 +39,7 @@ function CreateRFQ() {
   const [values, setValues] = useState({
     ...blankForm,
     machineId: initialMachineId,
+    contactNumber: profile?.phone || '',
   });
   const [errors, setErrors] = useState({});
   const [saveError, setSaveError] = useState('');
@@ -91,6 +94,15 @@ function CreateRFQ() {
     };
   }, [initialMachineId, values.machineId]);
 
+  useEffect(() => {
+    if (profile?.phone) {
+      setValues((current) => ({
+        ...current,
+        contactNumber: current.contactNumber || profile.phone,
+      }));
+    }
+  }, [profile?.phone]);
+
   const update = (event) => {
     const { name, value } = event.target;
     setValues((current) => ({ ...current, [name]: value }));
@@ -117,6 +129,9 @@ function CreateRFQ() {
     if (values.requiredCompletionDate) {
       const today = localDateString();
       if (values.requiredCompletionDate < today) nextErrors.requiredCompletionDate = 'Choose today or a future date.';
+    }
+    if (!/^(?:\+91[-\s]?)?[6-9]\d{9}$/.test(String(values.contactNumber || '').replace(/[()\s.-]/g, ''))) {
+      nextErrors.contactNumber = 'Enter a valid Indian mobile number.';
     }
     if (values.budget && (!Number.isFinite(Number(values.budget)) || Number(values.budget) < 0)) {
       nextErrors.budget = 'Enter a valid budget.';
@@ -177,6 +192,7 @@ function CreateRFQ() {
           <Field label="Required Completion Date" name="requiredCompletionDate" type="date" min={minimumCompletionDate} value={values.requiredCompletionDate} onChange={update} error={errors.requiredCompletionDate} />
           <Field label="Manufacturing Location" name="manufacturingLocation" value={values.manufacturingLocation} onChange={update} error={errors.manufacturingLocation} placeholder="City, state, or region" />
           <Field label="Budget (optional)" name="budget" type="number" min="0" value={values.budget} onChange={update} error={errors.budget} placeholder="e.g. 100000" />
+          <Field label="Contact Number" name="contactNumber" type="tel" value={values.contactNumber} onChange={update} error={errors.contactNumber} placeholder="e.g. 9876543210" />
           <Field label="Job Description" name="jobDescription" value={values.jobDescription} onChange={update} error={errors.jobDescription} as="textarea" placeholder="Describe the work, tolerances, finish, quantity, and other requirements" wide />
         </div>
 

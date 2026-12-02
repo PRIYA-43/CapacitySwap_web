@@ -36,6 +36,7 @@ import ProviderJobTracking from './pages/provider/ProviderJobTracking';
 import ProviderNotifications from './pages/provider/ProviderNotifications';
 import ProviderRecentActivity from './pages/provider/ProviderRecentActivity';
 import AIChatbot from './components/common/AIChatbot';
+import Messages from './pages/Messages';
 
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const UserManagement = lazy(() => import('./pages/admin/UserManagement'));
@@ -90,6 +91,8 @@ function App() {
         <Route path="notifications" element={<ProviderNotifications />} />
         <Route path="recent-activity" element={<ProviderRecentActivity />} />
         <Route path="quotations" element={<ProviderQuotations />} />
+        <Route path="messages" element={<Messages role="provider" />} />
+        <Route path="messages/:conversationId" element={<Messages role="provider" />} />
 
         {/* Reuse the Firestore-connected company profile */}
         <Route path="profile" element={<SeekerProfile />} />
@@ -115,6 +118,8 @@ function App() {
         <Route path="bookings" element={<MyBookings />} />
         <Route path="jobs" element={<ActiveJobs />} />
         <Route path="notifications" element={<Notifications />} />
+        <Route path="messages" element={<Messages role="seeker" />} />
+        <Route path="messages/:conversationId" element={<Messages role="seeker" />} />
         <Route path="profile" element={<SeekerProfile />} />
         <Route path="reports" element={<ReportIssue />} />
       </Route>

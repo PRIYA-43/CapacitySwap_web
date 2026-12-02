@@ -169,6 +169,12 @@ function SeekerProfile() {
       return;
     }
 
+    const normalizedPhone = form.phone.replace(/[()\s.-]/g, '');
+    if (normalizedPhone && !/^(?:\+91)?[6-9]\d{9}$/.test(normalizedPhone)) {
+      setError('Enter a valid Indian mobile number.');
+      return;
+    }
+
     if (!companyId) {
       setError('Company information is not available. Please log in again.');
       return;
@@ -206,6 +212,10 @@ function SeekerProfile() {
       const companyRef = doc(db, 'companies', companyId);
 
       await setDoc(companyRef, updated, { merge: true });
+      await setDoc(doc(db, 'users', auth.currentUser.uid), {
+        phone: updated.phone,
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
 
       const updatedProfile = {
         company: updated.companyName,
