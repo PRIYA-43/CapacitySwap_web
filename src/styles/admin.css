@@ -132,6 +132,17 @@
   min-width: 0;
 }
 
+.admin-machine-status-success {
+  margin: 0 0 16px;
+  color: #26734d;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.admin-app[data-theme="dark"] .admin-machine-status-success {
+  color: #83dba9;
+}
+
 .admin-page-heading {
   display: flex;
   align-items: flex-end;

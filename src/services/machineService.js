@@ -20,9 +20,21 @@ import { getUserProfile } from './userService';
 
 const MACHINES_COLLECTION = 'machines';
 
+export function isMachineActive(machine) {
+  if (machine?.status == null) return true;
+  return String(machine.status).trim().toLowerCase() === 'active';
+}
+
 export function isMachineAvailable(machine) {
-  return machine?.availabilityStatus === undefined ||
-    machine.availabilityStatus === 'available';
+  if (machine?.availabilityStatus != null) {
+    return String(machine.availabilityStatus).trim().toLowerCase() === 'available';
+  }
+
+  const legacyAvailability = machine?.availability;
+  if (legacyAvailability == null || legacyAvailability === '') return true;
+  if (legacyAvailability === false) return false;
+  return !['unavailable', 'not available', 'busy', 'false']
+    .includes(String(legacyAvailability).trim().toLowerCase());
 }
 
 export function getMachineAvailabilityStatus(machine) {
@@ -98,7 +110,7 @@ export async function getMarketplaceMachines() {
   return snapshot.docs.map((item) => ({
     id: item.id,
     ...item.data(),
-  })).sort((a, b) => {
+  })).filter(isMachineActive).sort((a, b) => {
     const dateA = a.createdAt?.toDate?.()?.getTime() || 0;
     const dateB = b.createdAt?.toDate?.()?.getTime() || 0;
     return dateB - dateA;
@@ -121,7 +133,7 @@ export async function createMachine(machineData) {
     companyId,
     providerName,
     providerCompanyName: profile.companyName,
-    reviewStatus: 'Pending Review',
+    status: 'active',
     availabilityStatus: 'available',
     availabilityUpdatedAt: serverTimestamp(),
     availabilityUpdatedBy: user.uid,
@@ -133,6 +145,10 @@ export async function createMachine(machineData) {
     materials: machineData.materials || [],
     location: machineData.location.trim(),
     hours: Number(machineData.hours),
+    productionCapacityPerHour: machineData.productionCapacityPerHour === '' ||
+      machineData.productionCapacityPerHour == null
+      ? null
+      : Number(machineData.productionCapacityPerHour),
     rate: Number(machineData.rate),
     availability: machineData.availability || 'Available',
     schedule: machineData.schedule || [],
@@ -178,6 +194,10 @@ export async function updateMachine(machineId, machineData) {
     materials: machineData.materials || [],
     location: machineData.location.trim(),
     hours: Number(machineData.hours),
+    productionCapacityPerHour: machineData.productionCapacityPerHour === '' ||
+      machineData.productionCapacityPerHour == null
+      ? null
+      : Number(machineData.productionCapacityPerHour),
     rate: Number(machineData.rate),
     availability: machineData.availability || 'Available',
     schedule: machineData.schedule || [],
@@ -275,7 +295,7 @@ export function subscribeToMarketplaceMachines(onData, onError) {
       const machines = snapshot.docs.map((item) => ({
         id: item.id,
         ...item.data(),
-      })).sort((a, b) => {
+      })).filter(isMachineActive).sort((a, b) => {
         const dateA = a.createdAt?.toDate?.()?.getTime() || 0;
         const dateB = b.createdAt?.toDate?.()?.getTime() || 0;
         return dateB - dateA;
@@ -285,4 +305,28 @@ export function subscribeToMarketplaceMachines(onData, onError) {
     },
     onError
   );
+}
+
+// Update machine active/inactive status.
+export async function updateMachineStatus(machineId, status) {
+  if (!['active', 'inactive'].includes(status)) {
+    throw new Error('Invalid machine status.');
+  }
+
+  const user = await getCurrentUser();
+
+  const machineRef = doc(db, MACHINES_COLLECTION, machineId);
+
+  const snapshot = await getDoc(machineRef);
+
+  if (!snapshot.exists() || snapshot.data().ownerUid !== user.uid) {
+    throw new Error('Machine not found or permission denied.');
+  }
+
+  await updateDoc(machineRef, {
+    status,
+    updatedAt: serverTimestamp(),
+  });
+
+  return status;
 }

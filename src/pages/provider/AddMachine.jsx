@@ -20,6 +20,7 @@ const emptyMachine = {
   materials: '',
   location: '',
   hours: '',
+  productionCapacityPerHour: '',
   rate: '',
   availability: 'Available',
   schedule: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
@@ -65,6 +66,8 @@ function AddMachine() {
           setValues({
             ...emptyMachine,
             ...machine,
+            productionCapacityPerHour:
+              machine.productionCapacityPerHour ?? '',
             materials: Array.isArray(machine.materials)
               ? machine.materials.join(', ')
               : machine.materials || '',
@@ -206,6 +209,15 @@ function AddMachine() {
       (!Number.isFinite(Number(values.hours)) || Number(values.hours) <= 0)
     ) {
       nextErrors.hours = 'Enter available hours greater than zero.';
+    }
+
+    if (
+      values.productionCapacityPerHour &&
+      (!Number.isFinite(Number(values.productionCapacityPerHour)) ||
+        Number(values.productionCapacityPerHour) <= 0)
+    ) {
+      nextErrors.productionCapacityPerHour =
+        'Enter production capacity greater than zero.';
     }
 
     if (
@@ -435,6 +447,18 @@ function AddMachine() {
               onChange={updateValue}
               error={errors.rate}
               placeholder="e.g. 1800"
+            />
+
+            <FormField
+              label="Production Units per Hour (optional)"
+              name="productionCapacityPerHour"
+              type="number"
+              min="1"
+              value={values.productionCapacityPerHour}
+              onChange={updateValue}
+              error={errors.productionCapacityPerHour}
+              placeholder="e.g. 20"
+              hint="Used only for order splitting; leave blank if not known."
             />
           </div>
 

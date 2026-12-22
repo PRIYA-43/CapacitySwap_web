@@ -111,14 +111,12 @@ function MyBookings() {
                 <div>
                   <dt>Price</dt>
                   <dd>
-                    ₹
-                    {Number(booking.offeredPrice ?? booking.price ?? 0)
-                      .toLocaleString('en-IN')}
-                    {' / '}
-                    {booking.priceUnit || 'total'}
-                    {booking.priceUnitDetails
-                      ? ` (${booking.priceUnitDetails})`
-                      : ''}
+                    Number(
+                         booking.offeredPrice ??
+                         booking.price ??
+                         booking.taskTotalPrice ??
+                          0
+                         ).toLocaleString('en-IN')
                   </dd>
                 </div>
 

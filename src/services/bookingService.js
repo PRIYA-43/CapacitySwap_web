@@ -1,4 +1,3 @@
-// src/services/bookingService.js
 
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { auth, db } from '../firebase/firebase';
@@ -45,3 +44,5 @@ export function subscribeToSeekerBookings(onData, onError) {
 export function subscribeToProviderBookings(onData, onError) {
   return subscribe('providerUid', onData, onError);
 }
+
+

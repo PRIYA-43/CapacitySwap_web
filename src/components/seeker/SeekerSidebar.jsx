@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   LogOut,
   Search,
+  Factory,
 } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import Brand from '../common/Brand';
@@ -25,6 +26,7 @@ const navigation = [
   { label: 'Dashboard', to: '/seeker/dashboard', icon: LayoutDashboard, end: true },
   { label: 'Browse Machines', to: '/seeker/machines', icon: Search, end: true },
   { label: 'My RFQs', to: '/seeker/rfqs', icon: ClipboardList, end: true },
+  { label: 'Production Orders', to: '/seeker/production-orders', icon: Factory, end: true },
   { label: 'Quotations', to: '/seeker/quotations', icon: BriefcaseBusiness, end: true },
   { label: 'My Bookings', to: '/seeker/bookings', icon: CalendarDays, end: true },
   { label: 'Active Jobs', to: '/seeker/jobs', icon: Activity, end: true },

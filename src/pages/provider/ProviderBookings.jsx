@@ -41,8 +41,31 @@ export default function ProviderBookings() {
                 <div><dt>Quotation</dt><dd>{booking.quotationId || '—'}</dd></div>
                 <div><dt>Machine</dt><dd>{booking.machineName || '—'}</dd></div>
                 <div><dt>Seeker</dt><dd>{booking.seekerCompanyName || booking.seekerCompanyId || 'Seeker'}</dd></div>
-                <div><dt>Price</dt><dd>₹{Number(booking.offeredPrice || 0).toLocaleString('en-IN')} / {booking.priceUnit || 'total'}</dd></div>
-                <div><dt>Delivery</dt><dd>{formatDate(booking.deliveryDate)} ({booking.deliveryDays || '—'} days)</dd></div>
+                
+<div>
+  <dt>Price</dt>
+  <dd>
+    ₹{Number(
+      booking.offeredPrice ??
+      booking.price ??
+      booking.taskTotalPrice ??
+      0
+    ).toLocaleString('en-IN')}
+    {' / '}
+    {booking.priceUnit || 'total'}
+  </dd>
+</div>
+
+<div>
+  <dt>Delivery</dt>
+  <dd>
+    {formatDate(booking.deliveryDate)}
+    {' ('}
+    {booking.deliveryDays || '—'} days
+    {')'}
+  </dd>
+</div>
+
               </dl>
               <button className="btn btn-ghost booking-card-action" type="button" onClick={() => setSelected(booking)}>View booking</button>
             </article>

@@ -30,7 +30,7 @@ function AdminDashboard() {
     { icon: Users, label: 'Registered Users', value: data.users.length, caption: `${data.users.filter((user) => user.status === 'Active').length} active` },
     { icon: Building2, label: 'Companies', value: data.companies.length, caption: 'Provider and seeker accounts' },
     { icon: CheckCircle2, label: 'Verified Companies', value: verified, caption: `${data.companies.length - verified} need attention` },
-    { icon: Wrench, label: 'Machine Listings', value: data.machines.length, caption: `${data.machines.filter((machine) => machine.status === 'Pending Review').length} awaiting review` },
+    { icon: Wrench, label: 'Machine Listings', value: data.machines.length, caption: `${data.machines.filter((machine) => machine.status === 'Active').length} active` },
     { icon: ClipboardList, label: 'RFQs', value: data.rfqs.length, caption: 'Submitted manufacturing requests' },
     { icon: BriefcaseBusiness, label: 'Quotations', value: data.quotations.length, caption: 'Provider offers submitted' },
   ];

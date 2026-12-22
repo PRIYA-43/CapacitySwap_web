@@ -2640,3 +2640,242 @@
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+.production-metric-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.production-schedule-section,
+.production-task-list {
+  margin-bottom: 22px;
+}
+
+.production-schedule-list {
+  display: grid;
+  gap: 8px;
+}
+
+.production-schedule-item {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.8fr) minmax(180px, 1.2fr) auto minmax(150px, 0.7fr);
+  align-items: center;
+  gap: 16px;
+  padding: 13px 0;
+  border-top: 1px solid rgba(19, 15, 64, 0.08);
+}
+
+.production-schedule-item:first-child {
+  border-top: 0;
+}
+
+.production-schedule-date,
+.production-schedule-due {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dusty-berry);
+}
+
+.production-schedule-date span,
+.production-schedule-due,
+.production-schedule-due strong,
+.production-schedule-due small,
+.production-schedule-item > div:nth-child(2) strong,
+.production-schedule-item > div:nth-child(2) small {
+  display: block;
+}
+
+.production-schedule-due {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--ink);
+}
+
+.production-schedule-date small,
+.production-schedule-due small,
+.production-schedule-item > div:nth-child(2) small {
+  color: #897b87;
+  font-size: 0.68rem;
+}
+
+.production-schedule-date strong,
+.production-schedule-due strong,
+.production-schedule-item > div:nth-child(2) strong {
+  color: var(--deep-plum);
+  font-size: 0.78rem;
+}
+
+.production-task-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.production-task-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid rgba(19, 15, 64, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 253, 249, 0.72);
+}
+
+.production-task-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.production-task-heading h2 {
+  margin-top: 5px;
+  color: var(--deep-plum);
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.production-task-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+  margin: 0;
+}
+
+.production-task-details div {
+  min-width: 0;
+  padding: 8px 0;
+  border-top: 1px solid rgba(19, 15, 64, 0.07);
+}
+
+.production-task-details dt {
+  color: #897b87;
+  font-size: 0.68rem;
+}
+
+.production-task-details dd {
+  margin: 4px 0 0;
+  color: var(--deep-plum);
+  font-size: 0.78rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.production-progress {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(19, 15, 64, 0.035);
+}
+
+.production-progress > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+
+.production-progress small {
+  color: #897b87;
+  font-size: 0.68rem;
+}
+
+.production-task-actions {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(19, 15, 64, 0.08);
+}
+
+.production-task-actions .btn {
+  min-height: 38px;
+  padding: 0 11px;
+  font-size: 0.72rem;
+}
+
+.production-progress-input {
+  display: grid;
+  gap: 5px;
+  color: #897b87;
+  font-size: 0.68rem;
+}
+
+.production-progress-input input {
+  width: 120px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid rgba(19, 15, 64, 0.14);
+  border-radius: 10px;
+  background: var(--off-white);
+  color: var(--deep-plum);
+}
+
+.production-task-modal {
+  width: min(720px, 100%);
+}
+
+.production-task-modal > p {
+  margin: -8px 0 13px;
+  color: #786b77;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.production-milestone-history {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(19, 15, 64, 0.08);
+}
+
+.production-milestone-history p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(19, 15, 64, 0.06);
+  font-size: 0.75rem;
+}
+
+@media (max-width: 1200px) {
+  .production-metric-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .production-task-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .production-schedule-item {
+    grid-template-columns: minmax(150px, 1fr) minmax(180px, 1fr) auto;
+  }
+
+  .production-schedule-due {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 760px) {
+  .production-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .production-schedule-item {
+    grid-template-columns: 1fr;
+  }
+
+  .production-schedule-due {
+    grid-column: auto;
+  }
+
+  .production-task-details {
+    grid-template-columns: 1fr;
+  }
+
+  .production-task-heading {
+    flex-direction: column;
+  }
+}

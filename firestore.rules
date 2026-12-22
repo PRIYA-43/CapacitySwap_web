@@ -284,7 +284,7 @@ service cloud.firestore {
         && request.resource.data.providerCompanyName is string
         && request.resource.data.providerName.size() > 0
         && request.resource.data.providerCompanyName.size() > 0
-        && request.resource.data.reviewStatus == 'Pending Review'
+        && request.resource.data.status == 'active'
         && request.resource.data.name is string
         && request.resource.data.category is string
         && request.resource.data.manufacturer is string
@@ -307,7 +307,9 @@ service cloud.firestore {
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.companyId == resource.data.companyId
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['reviewStatus', 'updatedAt']);
+          .hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['active', 'inactive']
+        && request.resource.data.updatedAt == request.time;
 
       allow update: if signedIn()
         && resource.data.ownerUid == request.auth.uid
@@ -317,8 +319,8 @@ service cloud.firestore {
           == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.fullName
         && request.resource.data.providerCompanyName
           == get(/databases/$(database)/documents/companies/$(resource.data.companyId)).data.companyName
-        && request.resource.data.get('reviewStatus', 'Pending Review')
-          == resource.data.get('reviewStatus', 'Pending Review')
+        && request.resource.data.get('status', 'active')
+          == resource.data.get('status', 'active')
         && request.resource.data.get('availabilityStatus', 'available')
           == resource.data.get('availabilityStatus', 'available')
         && request.resource.data.get('availabilityUpdatedAt', null)
@@ -344,7 +346,14 @@ service cloud.firestore {
         && request.resource.data.image is string
         && request.resource.data.images is list
         && request.resource.data.hours > 0
-        && request.resource.data.rate > 0;
+        && request.resource.data.rate > 0
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'providerName', 'providerCompanyName', 'name', 'category',
+            'manufacturer', 'model', 'description', 'materials', 'location',
+            'hours', 'productionCapacityPerHour', 'rate', 'availability',
+            'schedule', 'image', 'images', 'updatedAt'
+          ]);
 
       allow update: if signedIn()
         && hasCapability(request.auth.uid, 'provider')
@@ -388,6 +397,7 @@ service cloud.firestore {
         && request.resource.data.providerCompanyName
           == get(/databases/$(database)/documents/machines/$(request.resource.data.machineId)).data.get('providerCompanyName', '')
         && get(/databases/$(database)/documents/machines/$(request.resource.data.machineId)).data.get('availabilityStatus', 'available') == 'available'
+        && get(/databases/$(database)/documents/machines/$(request.resource.data.machineId)).data.get('status', 'active') == 'active'
         && request.resource.data.providerName.size() > 0
         && request.resource.data.providerCompanyName.size() > 0
         && request.resource.data.machineName is string
@@ -456,19 +466,32 @@ service cloud.firestore {
           || resource.data.providerUid == request.auth.uid
           || resource.data.seekerUid == request.auth.uid);
       allow create: if signedIn()
-        && hasCapability(request.auth.uid, 'seeker')
-        && bookingId == 'booking_' + request.resource.data.quotationId
-        && request.resource.data.seekerUid == request.auth.uid
-        && request.resource.data.status == 'confirmed'
-        && request.resource.data.rfqId is string
-        && request.resource.data.quotationId is string
-        && exists(/databases/$(database)/documents/rfqs/$(request.resource.data.rfqId))
-        && exists(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId))
-        && getAfter(/databases/$(database)/documents/rfqs/$(request.resource.data.rfqId)).data.seekerUid == request.auth.uid
-        && getAfter(/databases/$(database)/documents/rfqs/$(request.resource.data.rfqId)).data.acceptedQuotationId == request.resource.data.quotationId
-        && getAfter(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.status == 'accepted'
-        && getAfter(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.seekerUid == request.auth.uid
-        && getAfter(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.providerUid == request.resource.data.providerUid;
+        && (
+          (hasCapability(request.auth.uid, 'seeker')
+            && bookingId == 'booking_' + request.resource.data.quotationId
+            && request.resource.data.seekerUid == request.auth.uid
+            && request.resource.data.status == 'confirmed'
+            && request.resource.data.rfqId is string
+            && request.resource.data.quotationId is string
+            && exists(/databases/$(database)/documents/rfqs/$(request.resource.data.rfqId))
+            && exists(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId))
+            && getAfter(/databases/$(database)/documents/rfqs/$(request.resource.data.rfqId)).data.seekerUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/rfqs/$(request.resource.data.rfqId)).data.acceptedQuotationId == request.resource.data.quotationId
+            && getAfter(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.status == 'accepted'
+            && getAfter(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.seekerUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/quotations/$(request.resource.data.quotationId)).data.providerUid == request.resource.data.providerUid)
+          ||
+          (hasCapability(request.auth.uid, 'provider')
+            && request.resource.data.providerUid == request.auth.uid
+            && request.resource.data.taskId is string
+            && bookingId == 'booking_' + request.resource.data.taskId
+            && existsAfter(/databases/$(database)/documents/orderTasks/$(request.resource.data.taskId))
+            && getAfter(/databases/$(database)/documents/orderTasks/$(request.resource.data.taskId)).data.providerUid == request.auth.uid
+            && getAfter(/databases/$(database)/documents/orderTasks/$(request.resource.data.taskId)).data.seekerUid == request.resource.data.seekerUid
+            && getAfter(/databases/$(database)/documents/orderTasks/$(request.resource.data.taskId)).data.orderId == request.resource.data.orderId
+            && getAfter(/databases/$(database)/documents/orderTasks/$(request.resource.data.taskId)).data.status == 'accepted'
+            && request.resource.data.status == 'confirmed')
+        );
       allow update: if false;
       allow delete: if false;
     }
@@ -550,6 +573,370 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['rating', 'feedback', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /productionOrders/{orderId} {
+      allow create: if signedIn()
+        && hasCapability(request.auth.uid, 'seeker')
+        && request.resource.data.keys().hasOnly([
+          'orderId', 'confirmationId', 'seekerUid', 'title', 'description',
+          'machineCategory', 'requiredMaterials', 'totalQuantity',
+          'estimatedTotalHours', 'deadline', 'location',
+          'additionalRequirements', 'providerUids', 'status', 'allocatedQuantity',
+          'remainingQuantity', 'providerAcceptance', 'bookingReferences',
+          'completedQuantity', 'overallProgressPercentage',
+          'scheduleSummary', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.orderId == orderId
+        && orderId.matches('^' + request.auth.uid + '_.*$')
+        && request.resource.data.confirmationId == orderId
+        && request.resource.data.seekerUid == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.description is string
+        && request.resource.data.machineCategory is string
+        && request.resource.data.machineCategory.size() > 0
+        && request.resource.data.requiredMaterials is list
+        && request.resource.data.totalQuantity is number
+        && request.resource.data.totalQuantity > 0
+        && request.resource.data.totalQuantity % 1 == 0
+        && request.resource.data.estimatedTotalHours is number
+        && request.resource.data.estimatedTotalHours >= 0
+        && request.resource.data.deadline is string
+        && request.resource.data.location is string
+        && request.resource.data.additionalRequirements is string
+        && request.resource.data.status == 'pending_provider_acceptance'
+        && request.resource.data.allocatedQuantity is number
+        && request.resource.data.allocatedQuantity > 0
+        && request.resource.data.allocatedQuantity % 1 == 0
+        && request.resource.data.allocatedQuantity <= request.resource.data.totalQuantity
+        && request.resource.data.remainingQuantity is number
+        && request.resource.data.remainingQuantity >= 0
+        && request.resource.data.remainingQuantity % 1 == 0
+        && request.resource.data.allocatedQuantity
+          + request.resource.data.remainingQuantity
+          == request.resource.data.totalQuantity
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow get: if signedIn()
+        && (
+          (resource == null
+            && orderId.matches(
+              '^' + request.auth.uid + '_.*$'
+            ))
+          || isAdmin()
+          || resource.data.seekerUid == request.auth.uid
+          || resource.data.get('providerUids', []).hasAny([request.auth.uid])
+        );
+
+      allow list: if signedIn()
+        && (isAdmin()
+          || resource.data.seekerUid == request.auth.uid
+          || resource.data.get('providerUids', []).hasAny([request.auth.uid]));
+
+      allow update: if signedIn()
+        && (
+          (hasCapability(request.auth.uid, 'seeker')
+            && resource.data.seekerUid == request.auth.uid
+            && resource.data.status in ['allocated', 'pending_provider_acceptance']
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'updatedAt'])
+            && request.resource.data.updatedAt == request.time)
+          ||
+          (hasCapability(request.auth.uid, 'provider')
+            && resource.data.get('providerUids', []).hasAny([request.auth.uid])
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly([
+                'status', 'providerAcceptance', 'rejectionTaskId',
+                'bookingReferences', 'confirmedAt', 'completedQuantity',
+                'overallProgressPercentage', 'completedAt', 'updatedAt'
+              ])
+            && request.resource.data.updatedAt == request.time)
+        );
+
+      allow delete: if false;
+    }
+
+    match /orderTasks/{taskId} {
+      allow create: if signedIn()
+        && hasCapability(request.auth.uid, 'seeker')
+        && request.resource.data.keys().hasOnly([
+          'taskId', 'orderId', 'seekerUid', 'providerUid', 'machineId',
+          'productName', 'productDescription', 'requiredMaterials',
+          'productionLocation', 'additionalRequirements', 'requiredDeadline',
+          'machineName', 'machineManufacturer', 'machineModel', 'machineCategory',
+          'productionCapacityPerHour',
+          'seekerName', 'seekerCompanyName', 'allocatedQuantity',
+          'estimatedHours', 'suggestedStartDate', 'suggestedCompletionDate',
+          'scheduledStartDate', 'scheduledCompletionDate',
+          'scheduledWorkingDays', 'scheduledHours', 'scheduledWorkingHours',
+          'estimatedProductionHours', 'schedulingStatus', 'schedulingReason',
+          'deadlineFeasible', 'scheduleGeneratedAt', 'status',
+          'matchingReason', 'bookingId', 'bookingStatus',
+          'completedQuantity', 'remainingQuantity', 'progressPercentage',
+          'productionStartDate', 'completedAt', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.taskId == taskId
+        && taskId == request.resource.data.orderId + '_' + request.resource.data.machineId
+        && request.resource.data.seekerUid == request.auth.uid
+        && request.resource.data.orderId is string
+        && existsAfter(/databases/$(database)/documents/productionOrders/$(request.resource.data.orderId))
+        && getAfter(/databases/$(database)/documents/productionOrders/$(request.resource.data.orderId)).data.seekerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/productionOrders/$(request.resource.data.orderId)).data.status == 'pending_provider_acceptance'
+        && getAfter(/databases/$(database)/documents/productionOrders/$(request.resource.data.orderId)).data.createdAt == request.time
+        && request.resource.data.providerUid in getAfter(/databases/$(database)/documents/productionOrders/$(request.resource.data.orderId)).data.providerUids
+        && request.resource.data.requiredMaterials == getAfter(/databases/$(database)/documents/productionOrders/$(request.resource.data.orderId)).data.requiredMaterials
+        && request.resource.data.machineId is string
+        && exists(/databases/$(database)/documents/machines/$(request.resource.data.machineId))
+        && get(/databases/$(database)/documents/machines/$(request.resource.data.machineId)).data.get('status', 'active') == 'active'
+        && get(/databases/$(database)/documents/machines/$(request.resource.data.machineId)).data.ownerUid
+          == request.resource.data.providerUid
+        && get(/databases/$(database)/documents/machines/$(request.resource.data.machineId)).data.ownerUid
+          != request.auth.uid
+        && request.resource.data.machineCategory
+          == get(/databases/$(database)/documents/machines/$(request.resource.data.machineId)).data.category
+        && request.resource.data.providerUid is string
+        && request.resource.data.allocatedQuantity is number
+        && request.resource.data.allocatedQuantity > 0
+        && request.resource.data.allocatedQuantity % 1 == 0
+        && request.resource.data.estimatedHours is number
+        && request.resource.data.estimatedHours > 0
+        && request.resource.data.suggestedStartDate is string
+        && request.resource.data.suggestedCompletionDate is string
+        && request.resource.data.matchingReason is string
+        && request.resource.data.status == 'assigned'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.allocatedQuantity
+          <= getAfter(/databases/$(database)/documents/productionOrders/$(request.resource.data.orderId)).data.totalQuantity
+        && existsAfter(/databases/$(database)/documents/machineCapacityReservations/$(request.resource.data.machineId))
+        && getAfter(/databases/$(database)/documents/machineCapacityReservations/$(request.resource.data.machineId)).data.lastTaskId == taskId
+        && getAfter(/databases/$(database)/documents/machineCapacityReservations/$(request.resource.data.machineId)).data.lastAllocatedQuantity
+          == request.resource.data.allocatedQuantity
+        && getAfter(/databases/$(database)/documents/machineCapacityReservations/$(request.resource.data.machineId)).data.activeReservations[taskId].orderId
+          == request.resource.data.orderId
+        && getAfter(/databases/$(database)/documents/machineCapacityReservations/$(request.resource.data.machineId)).data.activeReservations[taskId].reservedUnits
+          == request.resource.data.allocatedQuantity;
+
+      allow read: if signedIn()
+        && (isAdmin()
+          || resource.data.seekerUid == request.auth.uid
+          || resource.data.providerUid == request.auth.uid);
+
+      allow update: if signedIn()
+        && (
+          (hasCapability(request.auth.uid, 'seeker')
+            && resource.data.seekerUid == request.auth.uid
+            && resource.data.status == 'assigned'
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'updatedAt'])
+            && request.resource.data.taskId == resource.data.taskId
+            && request.resource.data.orderId == resource.data.orderId
+            && request.resource.data.machineId == resource.data.machineId
+            && request.resource.data.providerUid == resource.data.providerUid
+            && request.resource.data.seekerUid == resource.data.seekerUid
+            && request.resource.data.allocatedQuantity == resource.data.allocatedQuantity
+            && request.resource.data.estimatedHours == resource.data.estimatedHours
+            && request.resource.data.updatedAt == request.time)
+          ||
+          (hasCapability(request.auth.uid, 'provider')
+            && resource.data.providerUid == request.auth.uid
+            && request.resource.data.taskId == resource.data.taskId
+            && request.resource.data.orderId == resource.data.orderId
+            && request.resource.data.machineId == resource.data.machineId
+            && request.resource.data.providerUid == resource.data.providerUid
+            && request.resource.data.seekerUid == resource.data.seekerUid
+            && request.resource.data.allocatedQuantity == resource.data.allocatedQuantity
+            && request.resource.data.updatedAt == request.time
+            && (
+              (resource.data.status == 'assigned'
+                && request.resource.data.status == 'accepted'
+                && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['status', 'acceptedAt', 'updatedAt', 'lastUpdatedAt']))
+              ||
+              (resource.data.status == 'assigned'
+                && request.resource.data.status == 'rejected'
+                && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['status', 'rejectionReason', 'rejectedAt', 'reservationReleased', 'updatedAt', 'lastUpdatedAt']))
+              ||
+              (resource.data.status == 'accepted'
+                && request.resource.data.status == 'in_progress'
+                && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['status', 'productionStartDate', 'completedQuantity', 'remainingQuantity', 'progressPercentage', 'updatedAt', 'lastUpdatedAt']))
+              ||
+              (resource.data.status == 'in_progress'
+                && request.resource.data.status == 'in_progress'
+                && request.resource.data.completedQuantity is number
+                && request.resource.data.completedQuantity >= resource.data.get('completedQuantity', 0)
+                && request.resource.data.completedQuantity <= resource.data.allocatedQuantity
+                && request.resource.data.remainingQuantity
+                  == resource.data.allocatedQuantity - request.resource.data.completedQuantity
+                && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['completedQuantity', 'remainingQuantity', 'progressPercentage', 'lastUpdatedAt', 'updatedAt']))
+              ||
+              (resource.data.status == 'in_progress'
+                && request.resource.data.status == 'completed'
+                && request.resource.data.completedQuantity == resource.data.allocatedQuantity
+                && request.resource.data.remainingQuantity == 0
+                && request.resource.data.progressPercentage == 100
+                && request.resource.data.reservationReleased == true
+                && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['status', 'completedQuantity', 'remainingQuantity', 'progressPercentage', 'completedAt', 'reservationReleased', 'lastUpdatedAt', 'updatedAt']))
+            ))
+        );
+
+      allow delete: if false;
+    }
+
+    match /machineCapacityReservations/{machineId} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && hasCapability(request.auth.uid, 'seeker')
+        && request.resource.data.keys().hasOnly([
+          'machineId', 'reservedUnits', 'reservedHours', 'lastOrderId',
+          'lastTaskId', 'lastAllocatedQuantity', 'activeReservations', 'updatedAt'
+        ])
+        && exists(/databases/$(database)/documents/machines/$(machineId))
+        && get(/databases/$(database)/documents/machines/$(machineId)).data.get('status', 'active') == 'active'
+        && get(/databases/$(database)/documents/machines/$(machineId)).data.ownerUid != request.auth.uid
+        && get(/databases/$(database)/documents/machines/$(machineId)).data.get('productionCapacityPerHour', 0) is number
+        && get(/databases/$(database)/documents/machines/$(machineId)).data.get('productionCapacityPerHour', 0) > 0
+        && request.resource.data.machineId == machineId
+        && request.resource.data.reservedUnits is number
+        && request.resource.data.reservedUnits > 0
+        && request.resource.data.reservedHours is number
+        && request.resource.data.reservedHours > 0
+        && request.resource.data.lastOrderId is string
+        && request.resource.data.lastTaskId == request.resource.data.lastOrderId + '_' + machineId
+        && request.resource.data.lastAllocatedQuantity is number
+        && request.resource.data.lastAllocatedQuantity > 0
+        && request.resource.data.activeReservations is map
+        && request.resource.data.activeReservations.keys()
+          .hasOnly([request.resource.data.lastTaskId])
+        && request.resource.data.activeReservations
+          .get(request.resource.data.lastTaskId, {}).get('orderId', '')
+          == request.resource.data.lastOrderId
+        && request.resource.data.activeReservations
+          .get(request.resource.data.lastTaskId, {}).get('reservedUnits', 0)
+          == request.resource.data.lastAllocatedQuantity
+        && request.resource.data.activeReservations
+          .get(request.resource.data.lastTaskId, {}).get('reservedHours', 0)
+          is number
+        && request.resource.data.activeReservations
+          .get(request.resource.data.lastTaskId, {}).get('reservedHours', 0)
+          > 0
+        && request.resource.data.reservedHours
+          >= request.resource.data.activeReservations
+            .get(request.resource.data.lastTaskId, {}).get('reservedHours', 0)
+            - 0.00000001
+        && request.resource.data.reservedHours
+          <= request.resource.data.activeReservations
+            .get(request.resource.data.lastTaskId, {}).get('reservedHours', 0)
+            + 0.00000001
+        && existsAfter(/databases/$(database)/documents/productionOrders/$(request.resource.data.lastOrderId))
+        && getAfter(/databases/$(database)/documents/productionOrders/$(request.resource.data.lastOrderId)).data.seekerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/productionOrders/$(request.resource.data.lastOrderId)).data.status == 'pending_provider_acceptance'
+        && existsAfter(/databases/$(database)/documents/orderTasks/$(request.resource.data.lastTaskId))
+        && getAfter(/databases/$(database)/documents/orderTasks/$(request.resource.data.lastTaskId)).data.seekerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/orderTasks/$(request.resource.data.lastTaskId)).data.machineId == machineId
+        && getAfter(/databases/$(database)/documents/orderTasks/$(request.resource.data.lastTaskId)).data.allocatedQuantity == request.resource.data.lastAllocatedQuantity
+        && request.resource.data.reservedUnits == request.resource.data.lastAllocatedQuantity
+        && request.resource.data.reservedUnits
+          <= get(/databases/$(database)/documents/machines/$(machineId)).data.productionCapacityPerHour
+            * get(/databases/$(database)/documents/machines/$(machineId)).data.hours
+        && request.resource.data.reservedHours
+          <= get(/databases/$(database)/documents/machines/$(machineId)).data.hours
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && (
+          (hasCapability(request.auth.uid, 'provider')
+            && exists(/databases/$(database)/documents/machines/$(machineId))
+            && get(/databases/$(database)/documents/machines/$(machineId)).data.ownerUid == request.auth.uid
+            && request.resource.data.machineId == machineId
+            && request.resource.data.reservedUnits is number
+            && request.resource.data.reservedUnits >= 0
+            && request.resource.data.reservedHours is number
+            && request.resource.data.reservedHours >= 0
+            && request.resource.data.reservedUnits < resource.data.reservedUnits
+            && request.resource.data.reservedHours < resource.data.reservedHours
+            && request.resource.data.updatedAt == request.time
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly([
+                'machineId', 'reservedUnits', 'reservedHours',
+                'activeReservations', 'updatedAt'
+              ]))
+          ||
+          (hasCapability(request.auth.uid, 'seeker')
+            && request.resource.data.keys().hasOnly([
+          'machineId', 'reservedUnits', 'reservedHours', 'lastOrderId',
+          'lastTaskId', 'lastAllocatedQuantity', 'activeReservations', 'updatedAt'
+        ])
+        && request.resource.data.activeReservations is map
+        && resource.data.get('activeReservations', {}) is map
+        && !resource.data.get('activeReservations', {}).keys()
+          .hasAny([request.resource.data.lastTaskId])
+        && request.resource.data.activeReservations.diff(
+          resource.data.get('activeReservations', {})
+        ).affectedKeys().hasOnly([request.resource.data.lastTaskId])
+        && request.resource.data.activeReservations
+          .get(request.resource.data.lastTaskId, {}).get('orderId', '')
+          == request.resource.data.lastOrderId
+        && request.resource.data.activeReservations
+          .get(request.resource.data.lastTaskId, {}).get('reservedUnits', 0)
+          == request.resource.data.lastAllocatedQuantity
+        && request.resource.data.activeReservations
+          .get(request.resource.data.lastTaskId, {}).get('reservedHours', 0) is number
+        && request.resource.data.activeReservations
+          .get(request.resource.data.lastTaskId, {}).get('reservedHours', 0) > 0
+        && exists(/databases/$(database)/documents/machines/$(machineId))
+        && get(/databases/$(database)/documents/machines/$(machineId)).data.get('status', 'active') == 'active'
+        && get(/databases/$(database)/documents/machines/$(machineId)).data.ownerUid != request.auth.uid
+        && get(/databases/$(database)/documents/machines/$(machineId)).data.get('productionCapacityPerHour', 0) is number
+        && get(/databases/$(database)/documents/machines/$(machineId)).data.get('productionCapacityPerHour', 0) > 0
+        && request.resource.data.machineId == machineId
+        && request.resource.data.reservedUnits is number
+        && request.resource.data.reservedUnits
+          == resource.data.reservedUnits + request.resource.data.lastAllocatedQuantity
+        && request.resource.data.reservedHours is number
+        && request.resource.data.reservedHours
+          >= resource.data.get('reservedHours', 0)
+            + request.resource.data.activeReservations
+              .get(request.resource.data.lastTaskId, {}).get('reservedHours', 0)
+            - 0.00000001
+        && request.resource.data.reservedHours
+          <= resource.data.get('reservedHours', 0)
+            + request.resource.data.activeReservations
+              .get(request.resource.data.lastTaskId, {}).get('reservedHours', 0)
+            + 0.00000001
+        && request.resource.data.lastOrderId is string
+        && request.resource.data.lastTaskId == request.resource.data.lastOrderId + '_' + machineId
+        && request.resource.data.lastAllocatedQuantity is number
+        && request.resource.data.lastAllocatedQuantity > 0
+        && existsAfter(/databases/$(database)/documents/productionOrders/$(request.resource.data.lastOrderId))
+        && getAfter(/databases/$(database)/documents/productionOrders/$(request.resource.data.lastOrderId)).data.seekerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/productionOrders/$(request.resource.data.lastOrderId)).data.status == 'pending_provider_acceptance'
+        && existsAfter(/databases/$(database)/documents/orderTasks/$(request.resource.data.lastTaskId))
+        && getAfter(/databases/$(database)/documents/orderTasks/$(request.resource.data.lastTaskId)).data.seekerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/orderTasks/$(request.resource.data.lastTaskId)).data.machineId == machineId
+        && getAfter(/databases/$(database)/documents/orderTasks/$(request.resource.data.lastTaskId)).data.allocatedQuantity == request.resource.data.lastAllocatedQuantity
+        && request.resource.data.reservedUnits
+          <= get(/databases/$(database)/documents/machines/$(machineId)).data.productionCapacityPerHour
+            * get(/databases/$(database)/documents/machines/$(machineId)).data.hours
+        && request.resource.data.reservedHours
+          <= get(/databases/$(database)/documents/machines/$(machineId)).data.hours
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'machineId', 'reservedUnits', 'reservedHours', 'updatedAt',
+            'lastOrderId', 'lastTaskId', 'lastAllocatedQuantity',
+            'activeReservations'
+          ])
+        && request.resource.data.updatedAt == request.time)
+        );
       allow delete: if false;
     }
 

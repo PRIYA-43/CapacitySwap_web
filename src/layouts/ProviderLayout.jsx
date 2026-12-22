@@ -75,6 +75,12 @@ const navigation = [
     end: true,
   },
   {
+    label: 'Production Orders',
+    to: '/provider/production-orders',
+    icon: ClipboardList,
+    end: true,
+  },
+  {
     // FIXED: Navigate to the actual quotations route.
     label: 'Quotations',
     to: '/provider/quotations',

@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Eye,
@@ -21,11 +21,12 @@ import AuthLayout from '../../components/auth/AuthLayout';
 import {
   loginUser,
   loginWithGoogle,
+  completeGoogleRedirect,
   logoutUser,
   resetPassword,
 } from '../../services/authService';
 
-import { getUserProfile } from '../../services/userService';
+import { getUserProfileIfExists } from '../../services/userService';
 
 function Login() {
   const navigate = useNavigate();
@@ -41,9 +42,13 @@ function Login() {
   const [notice, setNotice] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const redirectProcessed = useRef(false);
 
   // Common login process for email and Google authentication
-  const handleAuthenticatedUser = async (user) => {
+  const handleAuthenticatedUser = useCallback(async (
+    user,
+    { allowGoogleRegistration = false } = {}
+  ) => {
     // Step 1: Check email verification
     if (!user.emailVerified) {
       await logoutUser();
@@ -74,7 +79,16 @@ function Login() {
     }
 
     // Step 4: Retrieve normal user Firestore profile
-    const profile = await getUserProfile(user.uid);
+    const profile = await getUserProfileIfExists(user.uid);
+
+    if (!profile && allowGoogleRegistration) {
+      navigate('/register?googleProfile=required', { replace: true });
+      return;
+    }
+
+    if (!profile) {
+      throw new Error('Your account profile was not found. Please contact support.');
+    }
 
     // Step 5: Check account status
     if (profile.status !== 'active') {
@@ -117,7 +131,38 @@ function Login() {
         : defaultDestination;
 
     navigate(destination, { replace: true });
-  };
+  }, [location.state, navigate]);
+
+  useEffect(() => {
+    let active = true;
+
+    const processRedirectResult = async () => {
+      try {
+        const result = await completeGoogleRedirect();
+
+        if (!active || !result || redirectProcessed.current) return;
+        redirectProcessed.current = true;
+        setLoading(true);
+        await handleAuthenticatedUser(result.user, {
+          allowGoogleRegistration: true,
+        });
+      } catch (error) {
+        if (!active) return;
+        console.error('Google redirect sign-in failed:', {
+          code: error.code || 'unknown',
+          message: error.message || 'No error message provided',
+        });
+        setNotice(googleAuthErrorMessage(error.code));
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    processRedirectResult();
+    return () => {
+      active = false;
+    };
+  }, [handleAuthenticatedUser]);
 
   // Update input values
   const updateValue = (event) => {
@@ -172,7 +217,7 @@ function Login() {
 
       await handleAuthenticatedUser(user);
     } catch (error) {
-      console.error('Login error:', error);
+      console.error('Login error:', error.code || 'unknown');
 
       const errorMessages = {
         'auth/invalid-credential': 'Invalid email or password.',
@@ -188,7 +233,6 @@ function Login() {
 
       setNotice(
         errorMessages[error.code] ||
-        error.message ||
         'Login failed. Please try again.'
       );
     } finally {
@@ -203,37 +247,13 @@ function Login() {
     setErrors({});
 
     try {
-      const user = await loginWithGoogle(values.remember);
-
-      await handleAuthenticatedUser(user);
+      await loginWithGoogle(values.remember);
     } catch (error) {
-      console.error('Google login error:', error);
-
-      const errorMessages = {
-        'auth/popup-closed-by-user':
-          'Google sign-in was cancelled. Please try again.',
-
-        'auth/popup-blocked':
-          'Your browser blocked the Google sign-in popup. Please allow popups and try again.',
-
-        'auth/cancelled-popup-request':
-          'A sign-in request is already running.',
-
-        'auth/account-exists-with-different-credential':
-          'An account already exists with this email. Please sign in using your original login method.',
-
-        'auth/network-request-failed':
-          'Network error. Check your internet connection.',
-
-        'auth/unauthorized-domain':
-          'This website domain is not authorized for Google sign-in.',
-      };
-
-      setNotice(
-        errorMessages[error.code] ||
-        error.message ||
-        'Google login failed. Please try again.'
-      );
+      console.error('Google sign-in redirect failed:', {
+        code: error.code || 'unknown',
+        message: error.message || 'No error message provided',
+      });
+      setNotice(googleAuthErrorMessage(error.code));
     } finally {
       setLoading(false);
     }
@@ -437,6 +457,34 @@ function Login() {
       </p>
     </AuthLayout>
   );
+}
+
+function googleAuthErrorMessage(code) {
+  const errorMessages = {
+    'auth/popup-closed-by-user': 'Google sign-in was cancelled. Please try again.',
+    'auth/cancelled-popup-request': 'A sign-in request is already running.',
+    'auth/redirect-cancelled-by-user': 'Google sign-in was cancelled. Please try again.',
+    'auth/redirect-operation-pending': 'A Google sign-in request is already running.',
+    'auth/operation-not-supported-in-this-environment':
+      'Google sign-in is not supported in this browser context.',
+    'auth/web-storage-unsupported':
+      'This browser cannot complete the Google sign-in redirect.',
+    'auth/unauthorized-domain': 'This website domain is not authorized for Google sign-in.',
+    'auth/operation-not-allowed': 'Google sign-in is not enabled for this Firebase project.',
+    'auth/invalid-api-key':
+      'Firebase Authentication is not configured correctly for this application.',
+    'auth/invalid-oauth-client-id':
+      'Google sign-in configuration is invalid. Check the Firebase provider settings.',
+    'auth/network-request-failed': 'Network error. Check your internet connection and try again.',
+    'auth/account-exists-with-different-credential':
+      'An account already exists with this email. Sign in using your original method.',
+    'auth/popup-blocked': 'Your browser blocked the sign-in window. Please try again.',
+    'auth/unsupported-persistence-type': 'This browser cannot keep the selected sign-in session.',
+    'profile/incomplete':
+      'Your Google account has an incomplete saved company profile. Please contact support.',
+  };
+
+  return errorMessages[code] || 'Google sign-in failed. Please try again.';
 }
 
 export default Login;
