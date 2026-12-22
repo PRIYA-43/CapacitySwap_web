@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -10,9 +10,15 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { onAuthStateChanged } from 'firebase/auth';
 import AuthLayout from '../../components/auth/AuthLayout';
+import { auth } from '../../firebase/firebase';
 import { registerUser } from '../../services/authService';
-import { createUserProfile } from '../../services/userService';
+import {
+  createGoogleUserProfile,
+  createUserProfile,
+  getUserProfile,
+} from '../../services/userService';
 
 const initialForm = {
   name: '',
@@ -43,6 +49,41 @@ function Register() {
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [googleUser, setGoogleUser] = useState(null);
+  const [googleAuthChecking, setGoogleAuthChecking] = useState(
+    searchParams.get('googleProfile') === 'required'
+  );
+  const googleProfileMode = searchParams.get('googleProfile') === 'required';
+
+  useEffect(() => {
+    if (!googleProfileMode) return undefined;
+
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (!active) return;
+
+      const isGoogleUser = user?.providerData?.some(
+        (provider) => provider.providerId === 'google.com'
+      );
+      if (isGoogleUser) {
+        setGoogleUser(user);
+        setValues((current) => ({
+          ...current,
+          name: current.name || user.displayName || '',
+          email: user.email || current.email,
+        }));
+      } else {
+        setAuthError('Please sign in with Google before completing registration.');
+      }
+
+      setGoogleAuthChecking(false);
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [googleProfileMode]);
 
   const updateValue = (event) => {
     const { name, value, checked, type } = event.target;
@@ -68,11 +109,12 @@ function Register() {
       'company',
       'email',
       'phone',
-      'password',
-      'confirmPassword',
       'address',
       'businessType',
     ];
+    if (!googleProfileMode) {
+      requiredFields.push('password', 'confirmPassword');
+    }
 
     requiredFields.forEach((field) => {
       if (!values[field].trim()) {
@@ -95,6 +137,7 @@ function Register() {
     }
 
     if (
+      !googleProfileMode &&
       values.password &&
       !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(values.password)
     ) {
@@ -103,6 +146,7 @@ function Register() {
     }
 
     if (
+      !googleProfileMode &&
       values.confirmPassword &&
       values.password !== values.confirmPassword
     ) {
@@ -140,25 +184,35 @@ function Register() {
         role: values.role,
       };
 
-      // Create the Firebase Authentication account.
-      const user = await registerUser(
-        profile.email,
-        values.password
-      );
+      if (googleProfileMode) {
+        if (!googleUser) {
+          throw new Error('Please sign in with Google before completing registration.');
+        }
 
-      // Save the user and company information in Firestore.
+        await createGoogleUserProfile(
+          googleUser.uid,
+          { ...profile, email: googleUser.email || profile.email },
+          googleUser.emailVerified
+        );
+        const savedProfile = await getUserProfile(googleUser.uid);
+        const workspace = savedProfile.defaultWorkspace;
+        if (workspace !== 'provider' && workspace !== 'seeker') {
+          throw new Error('Choose a valid starting workspace.');
+        }
+        navigate(`/${workspace}/dashboard`, { replace: true });
+        return;
+      }
+
+      const user = await registerUser(profile.email, values.password);
       try {
         await createUserProfile(user.uid, profile);
       } catch (profileError) {
-        // Try to remove the newly created Auth account if
-        // saving the Firestore profile fails.
         await user.delete().catch(() => {});
         throw profileError;
       }
-
       setSuccess(true);
     } catch (error) {
-      console.error('Registration error:', error);
+      console.error('Registration error:', error.code || 'unknown');
 
       const errorMessages = {
         'auth/email-already-in-use':
@@ -175,11 +229,16 @@ function Register() {
           'Unable to save your profile. Please contact support or try again.',
         'unavailable':
           'The service is temporarily unavailable. Please try again.',
+        'profile-already-exists':
+          'A profile already exists for this Google account. Please sign in instead.',
       };
 
       setAuthError(
         errorMessages[error.code] ||
-        'Registration failed. Please try again.'
+        (error.message === 'Please sign in with Google before completing registration.' ||
+          error.message === 'Choose a valid starting workspace.'
+          ? error.message
+          : 'Registration failed. Please try again.')
       );
     } finally {
       setLoading(false);
@@ -216,16 +275,31 @@ function Register() {
     );
   }
 
+  if (googleProfileMode && googleAuthChecking) {
+    return (
+      <AuthLayout>
+        <p role="status">Loading your Google account...</p>
+      </AuthLayout>
+    );
+  }
+
   return (
     <AuthLayout imageAlt="Industrial production floor for manufacturing company onboarding">
       <div className="auth-form-heading register-heading">
-        <span className="kicker">Company registration</span>
+        <span className="kicker">
+          {googleProfileMode ? 'Google account setup' : 'Company registration'}
+        </span>
 
-        <h2>Create Your CapacitySwap Account</h2>
+        <h2>
+          {googleProfileMode
+            ? 'Complete Your CapacitySwap Profile'
+            : 'Create Your CapacitySwap Account'}
+        </h2>
 
         <p>
-          Set up your business profile. You can use both provider
-          and seeker features as you grow.
+          {googleProfileMode
+            ? 'Add your company details to finish setting up your account.'
+            : 'Set up your business profile. You can use both provider and seeker features as you grow.'}
         </p>
       </div>
 
@@ -261,6 +335,7 @@ function Register() {
             onChange={updateValue}
             error={errors.email}
             autoComplete="email"
+            disabled={googleProfileMode}
           />
 
           <Field
@@ -273,31 +348,31 @@ function Register() {
             autoComplete="tel"
           />
 
-          <PasswordField
-            label="Password"
-            name="password"
-            value={values.password}
-            onChange={updateValue}
-            error={errors.password}
-            visible={showPassword}
-            onToggle={() =>
-              setShowPassword((value) => !value)
-            }
-            autoComplete="new-password"
-          />
+          {!googleProfileMode && (
+            <>
+              <PasswordField
+                label="Password"
+                name="password"
+                value={values.password}
+                onChange={updateValue}
+                error={errors.password}
+                visible={showPassword}
+                onToggle={() => setShowPassword((value) => !value)}
+                autoComplete="new-password"
+              />
 
-          <PasswordField
-            label="Confirm Password"
-            name="confirmPassword"
-            value={values.confirmPassword}
-            onChange={updateValue}
-            error={errors.confirmPassword}
-            visible={showConfirmPassword}
-            onToggle={() =>
-              setShowConfirmPassword((value) => !value)
-            }
-            autoComplete="new-password"
-          />
+              <PasswordField
+                label="Confirm Password"
+                name="confirmPassword"
+                value={values.confirmPassword}
+                onChange={updateValue}
+                error={errors.confirmPassword}
+                visible={showConfirmPassword}
+                onToggle={() => setShowConfirmPassword((value) => !value)}
+                autoComplete="new-password"
+              />
+            </>
+          )}
 
           <div className="field-group">
             <label htmlFor="register-business-type">
@@ -440,9 +515,13 @@ function Register() {
         <button
           type="submit"
           className="btn btn-primary auth-submit"
-          disabled={loading}
+          disabled={loading || (googleProfileMode && !googleUser)}
         >
-          {loading ? 'Creating Account...' : 'Create Account'}
+          {loading
+            ? 'Saving Profile...'
+            : googleProfileMode
+              ? 'Complete Registration'
+              : 'Create Account'}
           {!loading && <ArrowRight size={17} />}
         </button>
 
@@ -463,6 +542,7 @@ function Field({
   error,
   type = 'text',
   autoComplete,
+  disabled = false,
 }) {
   return (
     <div className="field-group">
@@ -475,6 +555,7 @@ function Field({
         value={value}
         onChange={onChange}
         autoComplete={autoComplete}
+        disabled={disabled}
         aria-invalid={Boolean(error)}
       />
 

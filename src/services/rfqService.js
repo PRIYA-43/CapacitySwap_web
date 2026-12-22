@@ -14,7 +14,7 @@ import {
 
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, db } from '../firebase/firebase';
-import { isMachineAvailable } from './machineService';
+import { isMachineActive, isMachineAvailable } from './machineService';
 import { getUserProfile } from './userService';
 
 const RFQS_COLLECTION = 'rfqs';
@@ -98,6 +98,9 @@ export async function createRFQ(rfqData) {
     throw new Error(
       'The selected machine does not have a valid provider.'
     );
+  }
+  if (!isMachineActive(machine)) {
+    throw new Error('This machine is inactive and not available for new enquiries.');
   }
   if (!isMachineAvailable(machine)) {
     throw new Error('This machine is currently unavailable for new enquiries.');

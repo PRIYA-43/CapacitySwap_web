@@ -9,13 +9,15 @@ import {
   browserLocalPersistence,
   browserSessionPersistence,
   GoogleAuthProvider,
-  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
 } from 'firebase/auth';
 
 import { auth } from '../firebase/firebase';
 
 // Google authentication provider
 const googleProvider = new GoogleAuthProvider();
+let googleRedirectResultPromise;
 
 googleProvider.setCustomParameters({
   prompt: 'select_account',
@@ -59,12 +61,15 @@ export const loginWithGoogle = async (remember = true) => {
     remember ? browserLocalPersistence : browserSessionPersistence
   );
 
-  const userCredential = await signInWithPopup(
-    auth,
-    googleProvider
-  );
+  await signInWithRedirect(auth, googleProvider);
+};
 
-  return userCredential.user;
+export const completeGoogleRedirect = () => {
+  if (!googleRedirectResultPromise) {
+    googleRedirectResultPromise = getRedirectResult(auth);
+  }
+
+  return googleRedirectResultPromise;
 };
 
 // Logout user

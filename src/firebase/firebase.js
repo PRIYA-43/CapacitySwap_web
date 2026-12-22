@@ -1,9 +1,17 @@
+import {
+  getApp,
+  getApps,
+  initializeApp,
+} from 'firebase/app';
 
-import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
-import { getMessaging, isSupported } from "firebase/messaging";
+import { getAuth } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
+
+import {
+  getMessaging,
+  isSupported,
+} from 'firebase/messaging';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -16,23 +24,22 @@ const firebaseConfig = {
   databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL,
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
+const app = getApps().length
+  ? getApp()
+  : initializeApp(firebaseConfig);
 
-// Existing Firebase services - unchanged
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const storage = getStorage(app);
 
-// Firebase Messaging - initialize only when supported
 export const getFirebaseMessaging = async () => {
-  const supported = await isSupported();
-
-  if (!supported) {
+  try {
+    if (!(await isSupported())) return null;
+    return getMessaging(app);
+  } catch (error) {
+    console.error('Firebase Messaging initialization failed:', error);
     return null;
   }
-
-  return getMessaging(app);
 };
 
 export default app;

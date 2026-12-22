@@ -191,7 +191,10 @@ function buildAdminData(raw) {
     ...machine,
     provider: machine.providerCompanyName || machine.providerName || '',
     submitted: displayDate(machine.createdAt),
-    status: machine.reviewStatus || 'Pending Review',
+    status:
+      String(machine.status || '').toLowerCase() === 'inactive'
+        ? 'Inactive'
+        : 'Active',
     category: machine.category || '',
   }));
 
@@ -450,9 +453,17 @@ export function updateCompanyVerificationStatus(companyId, status) {
   });
 }
 
-export function updateMachineReviewStatus(machineId, status) {
+export function updateMachineStatus(machineId, status) {
+  const value = String(status || '').trim().toLowerCase();
+  if (!['active', 'inactive'].includes(value)) {
+    throw new Error('Select a valid machine account status.');
+  }
+  if (!machineId) {
+    throw new Error('Machine ID is required.');
+  }
+
   return updateDoc(doc(db, 'machines', machineId), {
-    reviewStatus: status,
+    status: value,
     updatedAt: serverTimestamp(),
   });
 }

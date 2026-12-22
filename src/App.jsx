@@ -27,6 +27,7 @@ import ActiveJobs from './pages/seeker/ActiveJobs';
 import Notifications from './pages/seeker/Notifications';
 import SeekerProfile from './pages/seeker/SeekerProfile';
 import ReportIssue from './pages/ReportIssue';
+import ProductionOrders from './pages/seeker/ProductionOrders';
 
 import AdminLayout from './layouts/AdminLayout';
 import AdminRoute from './routes/AdminRoute';
@@ -35,6 +36,7 @@ import ProviderBookings from './pages/provider/ProviderBookings';
 import ProviderJobTracking from './pages/provider/ProviderJobTracking';
 import ProviderNotifications from './pages/provider/ProviderNotifications';
 import ProviderRecentActivity from './pages/provider/ProviderRecentActivity';
+import ProviderProductionOrders from './pages/provider/ProviderProductionOrders';
 import AIChatbot from './components/common/AIChatbot';
 import Messages from './pages/Messages';
 
@@ -88,6 +90,7 @@ function App() {
         <Route path="bookings" element={<BookingRequests />} />
         <Route path="confirmed-bookings" element={<ProviderBookings />} />
         <Route path="jobs" element={<ProviderJobTracking />} />
+        <Route path="production-orders" element={<ProviderProductionOrders />} />
         <Route path="notifications" element={<ProviderNotifications />} />
         <Route path="recent-activity" element={<ProviderRecentActivity />} />
         <Route path="quotations" element={<ProviderQuotations />} />
@@ -114,6 +117,7 @@ function App() {
         <Route path="machines/:machineId" element={<MachineDetails />} />
         <Route path="rfqs" element={<MyRFQs />} />
         <Route path="rfqs/create" element={<CreateRFQ />} />
+        <Route path="production-orders" element={<ProductionOrders />} />
         <Route path="quotations" element={<Quotations />} />
         <Route path="bookings" element={<MyBookings />} />
         <Route path="jobs" element={<ActiveJobs />} />
